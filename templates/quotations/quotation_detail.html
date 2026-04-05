@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}{{ quotation.reference }}{% endblock %}
+{% block topbar_title %}Quotation Detail{% endblock %}
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-start">
+  <div>
+    <span class="ref-badge fs-6 mb-2 d-inline-block">{{ quotation.reference }}</span>
+    {% if quotation.version > 1 %}<span class="badge bg-secondary ms-1">v{{ quotation.version }}</span>{% endif %}
+    <h1 class="mt-1">{{ quotation.title }}</h1>
+    <div class="text-muted" style="font-size:.875rem">{{ quotation.customer }}</div>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <span class="pill pill-{{ quotation.status }} fs-6">{{ quotation.get_status_display }}</span>
+    {% if user.is_sales and quotation.status == 'draft' %}
+    <a href="{% url 'quotation_edit' quotation.pk %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-pencil me-1"></i>Edit</a>
+    {% endif %}
+    <a href="{% url 'quotation_pdf' quotation.pk %}" class="btn btn-outline-secondary btn-sm" target="_blank"><i class="bi bi-file-pdf me-1"></i>PDF</a>
+    {% if quotation.status == 'accepted' %}
+    <form method="post" action="{% url 'quotation_convert' quotation.pk %}">{% csrf_token %}
+      <button class="btn btn-primary btn-sm"><i class="bi bi-receipt me-1"></i>Convert to Invoice</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-8">
+    <!-- Items table -->
+    <div class="card mb-3">
+      <div class="card-body p-0">
+        <table class="table mb-0" style="font-size:.875rem">
+          <thead><tr><th>Description</th><th class="text-end">Qty</th><th class="text-end">Unit Price</th><th class="text-end">Tax</th><th class="text-end">Total</th></tr></thead>
+          <tbody>
+            {% for item in quotation.items.all %}
+            <tr>
+              <td><div style="font-weight:600">{{ item.description }}</div>{% if item.product %}<div style="font-size:.72rem;color:#94a3b8">{{ item.product.code }}</div>{% endif %}</td>
+              <td class="text-end">{{ item.quantity }}</td>
+              <td class="text-end">{{ item.unit_price|floatformat:2 }}</td>
+              <td class="text-end">{{ item.tax_rate }}%</td>
+              <td class="text-end fw-bold">{{ item.line_total|floatformat:2 }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+          <tfoot>
+            <tr><td colspan="4" class="text-end text-muted">Subtotal</td><td class="text-end">{{ quotation.subtotal|floatformat:2 }}</td></tr>
+            {% if quotation.discount_percent %}<tr><td colspan="4" class="text-end text-muted">Discount ({{ quotation.discount_percent }}%)</td><td class="text-end text-danger">-{{ quotation.discount_amount|floatformat:2 }}</td></tr>{% endif %}
+            <tr><td colspan="4" class="text-end text-muted">Tax</td><td class="text-end">{{ quotation.tax_amount|floatformat:2 }}</td></tr>
+            <tr style="font-size:1.05rem"><td colspan="4" class="text-end"><strong>Total ({{ quotation.currency }})</strong></td><td class="text-end"><strong>{{ quotation.total|floatformat:2 }}</strong></td></tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+    {% if quotation.terms %}<div class="card mb-3"><div class="card-body"><h6 class="fw-bold">Terms &amp; Conditions</h6><p class="mb-0 text-muted" style="font-size:.875rem">{{ quotation.terms }}</p></div></div>{% endif %}
+  </div>
+
+  <div class="col-lg-4">
+    <!-- Info card -->
+    <div class="card mb-3"><div class="card-body" style="font-size:.875rem">
+      <div class="mb-2"><span class="text-muted">Issue Date</span><div class="fw-600">{{ quotation.issue_date }}</div></div>
+      <div class="mb-2"><span class="text-muted">Valid Until</span><div class="fw-600 {% if quotation.is_expired %}text-danger{% endif %}">{{ quotation.valid_until }}</div></div>
+      {% if quotation.created_by %}<div class="mb-2"><span class="text-muted">Created By</span><div>{{ quotation.created_by.get_full_name }}</div></div>{% endif %}
+      {% if quotation.sent_at %}<div class="mb-2"><span class="text-muted">Sent At</span><div>{{ quotation.sent_at|date:"M d, Y" }}</div></div>{% endif %}
+    </div></div>
+
+    <!-- Actions -->
+    {% if user.is_sales %}
+    <div class="card mb-3"><div class="card-header"><span style="font-weight:700">Actions</span></div>
+    <div class="card-body d-flex flex-column gap-2">
+      <!-- Send email -->
+      <button class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#sendModal">
+        <i class="bi bi-send me-1"></i>Send to Customer
+      </button>
+      <!-- New version -->
+      <form method="post" action="{% url 'quotation_new_version' quotation.pk %}">{% csrf_token %}
+        <button class="btn btn-outline-secondary btn-sm w-100"><i class="bi bi-copy me-1"></i>Create New Version</button>
+      </form>
+      <!-- Status update -->
+      <form method="post" action="{% url 'quotation_status_update' quotation.pk %}" class="d-flex gap-2">
+        {% csrf_token %}
+        <select name="status" class="form-select form-select-sm">
+          {% for val,lbl in quotation.Status.choices %}<option value="{{ val }}" {% if val == quotation.status %}selected{% endif %}>{{ lbl }}</option>{% endfor %}
+        </select>
+        <button class="btn btn-sm btn-outline-secondary">Set</button>
+      </form>
+      {% if user.is_manager %}
+      <a href="{% url 'quotation_delete' quotation.pk %}" class="btn btn-outline-danger btn-sm"><i class="bi bi-trash me-1"></i>Delete</a>
+      {% endif %}
+    </div></div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Send modal -->
+<div class="modal fade" id="sendModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header"><h5 class="modal-title">Send Quotation</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+      <form method="post" action="{% url 'quotation_send' quotation.pk %}">{% csrf_token %}
+      <div class="modal-body">
+        <label class="form-label">Send to Email</label>
+        <input type="email" name="email" class="form-control" value="{{ quotation.customer.email }}" required>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-primary"><i class="bi bi-send me-1"></i>Send</button>
+      </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

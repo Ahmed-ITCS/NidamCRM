@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% block title %}{{ invoice.reference }}{% endblock %}
+{% block topbar_title %}Invoice Detail{% endblock %}
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-start">
+  <div>
+    <span class="ref-badge fs-6 mb-2 d-inline-block">{{ invoice.reference }}</span>
+    <h1 class="mt-1">{{ invoice.title }}</h1>
+    <div class="text-muted" style="font-size:.875rem">{{ invoice.customer }}</div>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <span class="pill pill-{{ invoice.status }} fs-6">{{ invoice.get_status_display }}</span>
+    {% if user.is_sales and invoice.status == 'draft' %}
+    <a href="{% url 'invoice_edit' invoice.pk %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-pencil me-1"></i>Edit</a>
+    {% endif %}
+    <a href="{% url 'invoice_pdf' invoice.pk %}" class="btn btn-outline-secondary btn-sm" target="_blank"><i class="bi bi-file-pdf me-1"></i>PDF</a>
+  </div>
+</div>
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="card mb-3">
+      <div class="card-body p-0">
+        <table class="table mb-0" style="font-size:.875rem">
+          <thead><tr><th>Description</th><th class="text-end">Qty</th><th class="text-end">Unit Price</th><th class="text-end">Tax</th><th class="text-end">Total</th></tr></thead>
+          <tbody>{% for item in invoice.items.all %}<tr>
+            <td><div style="font-weight:600">{{ item.description }}</div>{% if item.product %}<div style="font-size:.72rem;color:#94a3b8">{{ item.product.code }}</div>{% endif %}</td>
+            <td class="text-end">{{ item.quantity }}</td><td class="text-end">{{ item.unit_price|floatformat:2 }}</td>
+            <td class="text-end">{{ item.tax_rate }}%</td><td class="text-end fw-bold">{{ item.line_total|floatformat:2 }}</td>
+          </tr>{% endfor %}</tbody>
+          <tfoot>
+            <tr><td colspan="4" class="text-end text-muted">Subtotal</td><td class="text-end">{{ invoice.currency }} {{ invoice.subtotal|floatformat:2 }}</td></tr>
+            {% if invoice.discount_percent %}<tr><td colspan="4" class="text-end text-muted">Discount ({{ invoice.discount_percent }}%)</td><td class="text-end text-danger">-{{ invoice.currency }} {{ invoice.discount_amount|floatformat:2 }}</td></tr>{% endif %}
+            <tr><td colspan="4" class="text-end text-muted">Tax</td><td class="text-end">{{ invoice.currency }} {{ invoice.tax_amount|floatformat:2 }}</td></tr>
+            <tr style="font-size:1.05rem"><td colspan="4" class="text-end"><strong>Total</strong></td><td class="text-end"><strong>{{ invoice.currency }} {{ invoice.total|floatformat:2 }}</strong></td></tr>
+            <tr style="color:#16a34a"><td colspan="4" class="text-end">Amount Paid</td><td class="text-end">{{ invoice.currency }} {{ invoice.amount_paid|floatformat:2 }}</td></tr>
+            <tr style="font-size:1.1rem;color:#dc2626"><td colspan="4" class="text-end"><strong>Balance Due</strong></td><td class="text-end"><strong>{{ invoice.currency }} {{ invoice.balance_due|floatformat:2 }}</strong></td></tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+
+    <!-- Payments -->
+    <div class="card mb-3"><div class="card-header d-flex justify-content-between align-items-center">
+      <span style="font-weight:700">Payment History</span>
+      {% if user.is_sales and invoice.status != 'paid' and invoice.status != 'cancelled' %}
+      <button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#paymentModal"><i class="bi bi-plus me-1"></i>Record Payment</button>
+      {% endif %}
+    </div>
+    <div class="card-body p-0">
+      <table class="table mb-0" style="font-size:.875rem">
+        <thead><tr><th>Date</th><th>Method</th><th>Reference</th><th class="text-end">Amount</th><th></th></tr></thead>
+        <tbody>
+          {% for p in payments %}
+          <tr>
+            <td>{{ p.payment_date|date:"M d, Y" }}</td>
+            <td>{{ p.get_method_display }}</td>
+            <td style="color:#64748b">{{ p.reference|default:"—" }}</td>
+            <td class="text-end fw-bold" style="color:#16a34a">{{ invoice.currency }} {{ p.amount|floatformat:2 }}</td>
+            <td>{% if user.is_manager %}<form method="post" action="{% url 'payment_delete' p.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-danger p-1"><i class="bi bi-trash" style="font-size:.7rem"></i></button></form>{% endif %}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="5" class="text-center text-muted py-3">No payments recorded</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div></div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card mb-3"><div class="card-body" style="font-size:.875rem">
+      <div class="mb-2"><span class="text-muted">Issue Date</span><div class="fw-600">{{ invoice.issue_date }}</div></div>
+      <div class="mb-2"><span class="text-muted">Due Date</span><div class="fw-600 {% if invoice.is_overdue %}text-danger{% endif %}">{{ invoice.due_date }}</div></div>
+      {% if invoice.quotation %}<div class="mb-2"><span class="text-muted">From Quotation</span><div><a href="{% url 'quotation_detail' invoice.quotation.pk %}" class="ref-badge">{{ invoice.quotation.reference }}</a></div></div>{% endif %}
+      {% if invoice.created_by %}<div class="mb-2"><span class="text-muted">Created By</span><div>{{ invoice.created_by.get_full_name }}</div></div>{% endif %}
+    </div></div>
+
+    {% if user.is_sales %}
+    <div class="card mb-3"><div class="card-header"><span style="font-weight:700">Actions</span></div>
+    <div class="card-body d-flex flex-column gap-2">
+      <button class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#sendModal">
+        <i class="bi bi-send me-1"></i>Send to Customer
+      </button>
+      {% if invoice.status == 'draft' %}
+      <form method="post" action="{% url 'invoice_mark_sent' invoice.pk %}">{% csrf_token %}
+        <button class="btn btn-outline-secondary btn-sm w-100"><i class="bi bi-check-circle me-1"></i>Mark as Sent</button>
+      </form>
+      {% endif %}
+      {% if user.is_manager %}
+      <a href="{% url 'invoice_delete' invoice.pk %}" class="btn btn-outline-danger btn-sm"><i class="bi bi-trash me-1"></i>Delete Invoice</a>
+      {% endif %}
+    </div></div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Payment Modal -->
+<div class="modal fade" id="paymentModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header"><h5 class="modal-title">Record Payment</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+      <form method="post" action="{% url 'payment_create' invoice.pk %}">{% csrf_token %}
+      <div class="modal-body">
+        <div class="mb-3"><label class="form-label">Amount *</label>{{ payment_form.amount }}</div>
+        <div class="mb-3"><label class="form-label">Method</label>{{ payment_form.method }}</div>
+        <div class="mb-3"><label class="form-label">Date</label>{{ payment_form.payment_date }}</div>
+        <div class="mb-3"><label class="form-label">Reference</label>{{ payment_form.reference }}</div>
+        <div class="mb-3"><label class="form-label">Notes</label>{{ payment_form.notes }}</div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Payment</button>
+      </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Send modal -->
+<div class="modal fade" id="sendModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header"><h5 class="modal-title">Send Invoice</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+      <form method="post" action="{% url 'invoice_send' invoice.pk %}">{% csrf_token %}
+      <div class="modal-body">
+        <label class="form-label">Send to Email</label>
+        <input type="email" name="email" class="form-control" value="{{ invoice.customer.email }}" required>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-primary"><i class="bi bi-send me-1"></i>Send</button>
+      </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Quotations{% endblock %}
+{% block topbar_title %}Quotations{% endblock %}
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-center">
+  <h1>Quotations</h1>
+  {% if user.is_sales %}<a href="{% url 'quotation_create' %}" class="btn btn-primary"><i class="bi bi-file-earmark-plus me-1"></i>New Quotation</a>{% endif %}
+</div>
+<div class="card">
+  <div class="card-header">
+    <form method="get" class="d-flex gap-2 flex-wrap">
+      <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Search reference, title…" style="max-width:280px">
+      <select name="status" class="form-select" style="max-width:160px">
+        <option value="">All statuses</option>
+        {% for val,lbl in status_choices %}<option value="{{ val }}" {% if status == val %}selected{% endif %}>{{ lbl }}</option>{% endfor %}
+      </select>
+      <button class="btn btn-outline-secondary">Search</button>
+      {% if q or status %}<a href="{% url 'quotation_list' %}" class="btn btn-outline-danger">Clear</a>{% endif %}
+    </form>
+  </div>
+  <div class="card-body p-0">
+    <table class="table table-hover mb-0">
+      <thead><tr><th>Reference</th><th>Title</th><th>Customer</th><th>Total</th><th>Valid Until</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+        {% for q in quotations %}
+        <tr>
+          <td><span class="ref-badge">{{ q.reference }}</span>{% if q.version > 1 %} <small class="text-muted">v{{ q.version }}</small>{% endif %}</td>
+          <td style="font-weight:600">{{ q.title }}</td>
+          <td style="font-size:.82rem">{{ q.customer.company_name|default:q.customer.get_full_name }}</td>
+          <td style="font-weight:600">{{ q.currency }} {{ q.total|floatformat:2 }}</td>
+          <td style="font-size:.82rem;{% if q.is_expired %}color:#dc2626{% endif %}">{{ q.valid_until|date:"M d, Y" }}</td>
+          <td><span class="pill pill-{{ q.status }}">{{ q.get_status_display }}</span></td>
+          <td class="text-end">
+            <a href="{% url 'quotation_detail' q.pk %}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-eye"></i></a>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7"><div class="empty-state"><i class="bi bi-file-earmark-text"></i>No quotations found</div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

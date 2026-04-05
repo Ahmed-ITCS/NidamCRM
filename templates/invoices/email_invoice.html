@@ -1,0 +1,12 @@
+<!DOCTYPE html><html><body style="font-family:sans-serif;color:#1e293b;max-width:600px;margin:0 auto;padding:24px">
+<h2>Invoice from {{ company_name }}</h2>
+<p>Dear {{ invoice.customer.get_full_name }},</p>
+<p>Please find attached invoice <strong>{{ invoice.reference }}</strong>.</p>
+<table style="width:100%;border-collapse:collapse;margin:20px 0">
+  <tr><td style="padding:8px;color:#64748b">Reference:</td><td style="padding:8px;font-weight:600">{{ invoice.reference }}</td></tr>
+  <tr><td style="padding:8px;color:#64748b">Total:</td><td style="padding:8px;font-weight:600">{{ invoice.currency }} {{ invoice.total|floatformat:2 }}</td></tr>
+  <tr><td style="padding:8px;color:#64748b">Due Date:</td><td style="padding:8px;color:#ef4444;font-weight:600">{{ invoice.due_date|date:"M d, Y" }}</td></tr>
+  <tr><td style="padding:8px;color:#64748b">Balance Due:</td><td style="padding:8px;font-weight:600">{{ invoice.currency }} {{ invoice.balance_due|floatformat:2 }}</td></tr>
+</table>
+<p>Best regards,<br><strong>{{ company_name }}</strong></p>
+</body></html>

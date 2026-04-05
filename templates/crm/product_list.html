@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Products{% endblock %}
+{% block topbar_title %}Products & Services{% endblock %}
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-center">
+  <h1>Products &amp; Services</h1>
+  <a href="{% url 'product_create' %}" class="btn btn-primary"><i class="bi bi-plus-circle me-1"></i>New Product</a>
+</div>
+<div class="card">
+  <div class="card-header">
+    <form method="get" class="d-flex gap-2">
+      <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Search…" style="max-width:260px">
+      <button class="btn btn-outline-secondary">Search</button>
+    </form>
+  </div>
+  <div class="card-body p-0">
+    <table class="table table-hover mb-0">
+      <thead><tr><th>Code</th><th>Name</th><th>Type</th><th>Unit Price</th><th>Tax %</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+        {% for p in products %}
+        <tr>
+          <td><span class="ref-badge">{{ p.code }}</span></td>
+          <td style="font-weight:600">{{ p.name }}</td>
+          <td style="font-size:.82rem">{{ p.get_product_type_display }}</td>
+          <td style="font-weight:600">{{ p.unit_price|floatformat:2 }} / {{ p.unit }}</td>
+          <td>{{ p.tax_rate }}%</td>
+          <td>{% if p.is_active %}<span class="pill pill-active">Active</span>{% else %}<span class="pill pill-inactive">Inactive</span>{% endif %}</td>
+          <td class="text-end">
+            <a href="{% url 'product_edit' p.pk %}" class="btn btn-sm btn-outline-secondary me-1"><i class="bi bi-pencil"></i></a>
+            <a href="{% url 'product_delete' p.pk %}" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></a>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7"><div class="empty-state"><i class="bi bi-box-seam"></i>No products yet</div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

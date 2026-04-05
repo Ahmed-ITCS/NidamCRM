@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block topbar_title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="page-header"><h1>{{ title }}</h1></div>
+<div class="row"><div class="col-lg-7">
+<div class="card"><div class="card-body">
+  <form method="post">{% csrf_token %}
+    <div class="row g-3">
+      <div class="col-md-6"><label class="form-label">Name *</label>{{ form.name }}</div>
+      <div class="col-md-6"><label class="form-label">Code *</label>{{ form.code }}</div>
+      <div class="col-md-6"><label class="form-label">Type</label>{{ form.product_type }}</div>
+      <div class="col-md-3"><label class="form-label">Unit Price *</label>{{ form.unit_price }}</div>
+      <div class="col-md-3"><label class="form-label">Unit</label>{{ form.unit }}</div>
+      <div class="col-md-6"><label class="form-label">Tax Rate (%)</label>{{ form.tax_rate }}</div>
+      <div class="col-12"><label class="form-label">Description</label>{{ form.description }}</div>
+      <div class="col-12 d-flex align-items-center gap-2">{{ form.is_active }}<label class="form-label mb-0">Active</label></div>
+    </div>
+    <div class="mt-4">
+      <button type="submit" class="btn btn-primary">Save</button>
+      <a href="{% url 'product_list' %}" class="btn btn-outline-secondary ms-2">Cancel</a>
+    </div>
+  </form>
+</div></div>
+</div></div>
+{% endblock %}

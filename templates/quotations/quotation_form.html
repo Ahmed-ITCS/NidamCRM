@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block topbar_title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="page-header"><h1>{{ title }}</h1></div>
+<form method="post" id="doc-form">{% csrf_token %}
+{{ formset.management_form }}
+<div class="row g-3">
+  <div class="col-lg-8">
+    <!-- Header -->
+    <div class="card mb-3"><div class="card-header"><span style="font-weight:700">Quotation Details</span></div>
+    <div class="card-body">
+      <div class="row g-3">
+        <div class="col-md-8"><label class="form-label">Customer *</label>{{ form.customer }}</div>
+        <div class="col-md-4"><label class="form-label">Status</label>{{ form.status }}</div>
+        <div class="col-12"><label class="form-label">Title *</label>{{ form.title }}</div>
+        <div class="col-12"><label class="form-label">Description</label>{{ form.description }}</div>
+        <div class="col-md-4"><label class="form-label">Issue Date</label>{{ form.issue_date }}</div>
+        <div class="col-md-4"><label class="form-label">Valid Until</label>{{ form.valid_until }}</div>
+        <div class="col-md-4"><label class="form-label">Currency</label>{{ form.currency }}</div>
+      </div>
+    </div></div>
+
+    <!-- Line items -->
+    <div class="card mb-3"><div class="card-header d-flex justify-content-between align-items-center">
+      <span style="font-weight:700">Line Items</span>
+      <button type="button" id="add-item-btn" class="btn btn-sm btn-outline-primary"><i class="bi bi-plus me-1"></i>Add Item</button>
+    </div>
+    <div class="card-body p-0">
+      <table class="table mb-0" style="font-size:.83rem">
+        <thead><tr><th style="width:22%">Product</th><th style="width:28%">Description</th><th style="width:8%">Qty</th><th style="width:12%">Unit Price</th><th style="width:8%">Tax %</th><th style="width:12%">Total</th><th style="width:5%"></th></tr></thead>
+        <tbody id="items-tbody">
+          {% for item_form in formset %}
+          <tr class="item-row {% if item_form.instance.pk and item_form.DELETE.value %}d-none{% endif %}">
+            {% for hidden in item_form.hidden_fields %}{{ hidden }}{% endfor %}
+            <td>{{ item_form.product }}</td>
+            <td>{{ item_form.description }}</td>
+            <td>{{ item_form.quantity }}</td>
+            <td>{{ item_form.unit_price }}</td>
+            <td>{{ item_form.tax_rate }}</td>
+            <td><span class="line-total fw-bold">0.00</span></td>
+            <td><button type="button" class="btn btn-sm btn-link delete-row p-0" style="color:#ef4444"><i class="bi bi-x-circle"></i></button>{{ item_form.DELETE }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div></div>
+
+    <!-- Terms -->
+    <div class="card mb-3"><div class="card-body">
+      <div class="row g-3">
+        <div class="col-md-6"><label class="form-label">Terms &amp; Conditions</label>{{ form.terms }}</div>
+        <div class="col-md-6"><label class="form-label">Internal Notes</label>{{ form.notes }}</div>
+      </div>
+    </div></div>
+  </div>
+
+  <!-- Sidebar summary -->
+  <div class="col-lg-4">
+    <div class="card mb-3 sticky-top" style="top:80px">
+      <div class="card-header"><span style="font-weight:700">Summary</span></div>
+      <div class="card-body">
+        <label class="form-label">Assigned To</label>{{ form.assigned_to }}
+        <label class="form-label mt-3">Global Discount (%)</label>{{ form.discount_percent }}
+        <hr>
+        <table class="table table-sm mb-0" style="font-size:.85rem">
+          <tr><td>Subtotal</td><td class="text-end fw-bold" id="calc-subtotal">0.00</td></tr>
+          <tr><td>Discount</td><td class="text-end" id="calc-discount">0.00</td></tr>
+          <tr><td>Tax</td><td class="text-end" id="calc-tax">0.00</td></tr>
+          <tr style="font-size:1rem"><td><strong>Total</strong></td><td class="text-end"><strong id="calc-total">0.00</strong></td></tr>
+        </table>
+        <hr>
+        <button type="submit" class="btn btn-primary w-100">Save Quotation</button>
+        <a href="{% url 'quotation_list' %}" class="btn btn-outline-secondary w-100 mt-2">Cancel</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% if form.errors or formset.errors %}<div class="alert alert-danger">{{ form.errors }}{% for fe in formset.errors %}{{ fe }}{% endfor %}</div>{% endif %}
+</form>
+{% include "partials/line_items_js.html" %}
+{% endblock %}

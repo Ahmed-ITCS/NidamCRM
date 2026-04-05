@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html><head><meta charset="UTF-8"><title>Invoice {{ invoice.reference }}</title>
+<style>body{font-family:sans-serif;font-size:13px;color:#1e293b;padding:40px;max-width:800px;margin:0 auto}.header{display:flex;justify-content:space-between;margin-bottom:30px;padding-bottom:20px;border-bottom:2px solid #e2e8f0}.doc-ref{font-size:22px;font-weight:700;color:#3b82f6}table{width:100%;border-collapse:collapse;margin-bottom:20px}th{background:#f8fafc;padding:10px;text-align:left;font-size:11px;text-transform:uppercase;border-bottom:1px solid #e2e8f0}td{padding:10px;border-bottom:1px solid #f1f5f9}.text-right{text-align:right}.total-row td{border-top:2px solid #e2e8f0;font-weight:700;font-size:15px}.balance-row td{font-weight:700;font-size:16px;color:#3b82f6}.footer{margin-top:30px;padding-top:12px;border-top:1px solid #e2e8f0;text-align:center;font-size:11px;color:#94a3b8}</style>
+</head><body>
+<div class="header">
+  <div><strong style="font-size:20px">{{ company_name }}</strong><br><span style="color:#64748b;font-size:12px">{{ company_address }}<br>{{ company_email }} · {{ company_phone }}</span></div>
+  <div style="text-align:right"><div style="font-size:11px;color:#94a3b8;text-transform:uppercase">INVOICE</div><div class="doc-ref">{{ invoice.reference }}</div><div style="font-size:12px;color:#64748b">{{ invoice.get_status_display }}</div></div>
+</div>
+<div style="display:flex;justify-content:space-between;margin-bottom:24px">
+  <div><strong>Bill To:</strong><br>{% if invoice.customer.company_name %}{{ invoice.customer.company_name }}<br>{% endif %}{{ invoice.customer.get_full_name }}<br>{{ invoice.customer.email }}<br>{% if invoice.customer.phone %}{{ invoice.customer.phone }}{% endif %}</div>
+  <div style="text-align:right;color:#64748b;font-size:12px">Issue Date: {{ invoice.issue_date|date:"M d, Y" }}<br>Due Date: {{ invoice.due_date|date:"M d, Y" }}<br>Currency: {{ invoice.currency }}</div>
+</div>
+{% if invoice.title %}<div style="margin-bottom:16px"><strong>Re: {{ invoice.title }}</strong></div>{% endif %}
+<table>
+  <thead><tr><th style="width:40%">Description</th><th>Qty</th><th class="text-right">Unit Price</th><th class="text-right">Tax %</th><th class="text-right">Total</th></tr></thead>
+  <tbody>{% for item in invoice.items.all %}<tr><td><strong>{{ item.description }}</strong>{% if item.product %}<br><span style="font-size:11px;color:#94a3b8">{{ item.product.code }}</span>{% endif %}</td><td>{{ item.quantity }} {{ item.unit }}</td><td class="text-right">{{ invoice.currency }} {{ item.unit_price|floatformat:2 }}</td><td class="text-right">{{ item.tax_rate }}%</td><td class="text-right"><strong>{{ invoice.currency }} {{ item.line_total|floatformat:2 }}</strong></td></tr>{% endfor %}</tbody>
+  <tfoot>
+    <tr><td colspan="4" class="text-right" style="color:#64748b">Subtotal</td><td class="text-right">{{ invoice.currency }} {{ invoice.subtotal|floatformat:2 }}</td></tr>
+    {% if invoice.discount_percent %}<tr><td colspan="4" class="text-right" style="color:#64748b">Discount ({{ invoice.discount_percent }}%)</td><td class="text-right" style="color:#ef4444">-{{ invoice.currency }} {{ invoice.discount_amount|floatformat:2 }}</td></tr>{% endif %}
+    <tr><td colspan="4" class="text-right" style="color:#64748b">Tax</td><td class="text-right">{{ invoice.currency }} {{ invoice.tax_amount|floatformat:2 }}</td></tr>
+    <tr class="total-row"><td colspan="4" class="text-right">Total</td><td class="text-right">{{ invoice.currency }} {{ invoice.total|floatformat:2 }}</td></tr>
+    <tr><td colspan="4" class="text-right" style="color:#16a34a">Amount Paid</td><td class="text-right" style="color:#16a34a">{{ invoice.currency }} {{ invoice.amount_paid|floatformat:2 }}</td></tr>
+    <tr class="balance-row"><td colspan="4" class="text-right">Balance Due</td><td class="text-right">{{ invoice.currency }} {{ invoice.balance_due|floatformat:2 }}</td></tr>
+  </tfoot>
+</table>
+{% if invoice.terms %}<div style="background:#f8fafc;border-radius:8px;padding:16px;margin-top:20px;font-size:12px;color:#64748b"><strong>Payment Terms</strong><br>{{ invoice.terms|linebreaksbr }}</div>{% endif %}
+{% if invoice.payments.exists %}
+<div style="margin-top:20px"><strong style="font-size:12px">Payment History</strong><br>
+{% for p in invoice.payments.all %}<div style="font-size:12px;color:#64748b;margin-top:4px">{{ p.payment_date|date:"M d, Y" }} — {{ p.get_method_display }} — {{ invoice.currency }} {{ p.amount|floatformat:2 }}{% if p.reference %} (Ref: {{ p.reference }}){% endif %}</div>{% endfor %}
+</div>{% endif %}
+<div class="footer">Thank you for your business · {{ company_name }} · {{ company_email }}</div>
+<script>window.onload=function(){window.print()}</script>
+</body></html>

@@ -1,0 +1,49 @@
+<script>
+const PRODUCTS = {
+  {% for p in products %}"{{ p.pk }}": {"price":"{{ p.unit_price }}","tax":"{{ p.tax_rate }}","unit":"{{ p.unit }}","name":"{{ p.name }}"},{% endfor %}
+};
+function recalc(){
+  let sub=0;
+  document.querySelectorAll('.item-row:not(.d-none)').forEach(row=>{
+    const qty=parseFloat(row.querySelector('.qty-input')?.value)||0;
+    const price=parseFloat(row.querySelector('.price-input')?.value)||0;
+    const lt=qty*price; const el=row.querySelector('.line-total'); if(el)el.textContent=lt.toFixed(2); sub+=lt;
+  });
+  const disc=parseFloat(document.getElementById('id_discount_percent')?.value)||0;
+  const discAmt=sub*disc/100;
+  let tax=0;
+  document.querySelectorAll('.item-row:not(.d-none)').forEach(row=>{
+    const qty=parseFloat(row.querySelector('.qty-input')?.value)||0;
+    const price=parseFloat(row.querySelector('.price-input')?.value)||0;
+    const taxRate=parseFloat(row.querySelector('.tax-input')?.value)||0;
+    tax+=(qty*price - qty*price*disc/100)*taxRate/100;
+  });
+  const total=sub-discAmt+tax;
+  const set=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=v.toFixed(2);};
+  set('calc-subtotal',sub);set('calc-discount',discAmt);set('calc-tax',tax);set('calc-total',total);
+}
+document.addEventListener('change',e=>{
+  if(e.target.matches('.product-select')){
+    const row=e.target.closest('.item-row'),pk=e.target.value;
+    if(pk&&PRODUCTS[pk]){const p=PRODUCTS[pk];row.querySelector('.price-input').value=p.price;row.querySelector('.tax-input').value=p.tax;const d=row.querySelector('input[name$="-description"]');if(d&&!d.value)d.value=p.name;}
+  }
+  recalc();
+});
+document.addEventListener('input',e=>{if(e.target.matches('.qty-input,.price-input,.tax-input')||e.target.id==='id_discount_percent')recalc();});
+document.getElementById('add-item-btn')?.addEventListener('click',()=>{
+  const tbody=document.getElementById('items-tbody');
+  const rows=tbody.querySelectorAll('.item-row');
+  const tmpl=rows[0].cloneNode(true);const idx=rows.length;
+  tmpl.querySelectorAll('[name]').forEach(el=>{el.name=el.name.replace(/-\d+-/,`-${idx}-`);el.id=(el.id||'').replace(/-\d+-/,`-${idx}-`);if(el.type!=='hidden')el.value='';});
+  tmpl.querySelector('.line-total').textContent='0.00';tmpl.classList.remove('d-none');
+  tbody.appendChild(tmpl);document.getElementById('id_items-TOTAL_FORMS').value=idx+1;
+});
+document.addEventListener('click',e=>{
+  if(e.target.closest('.delete-row')){
+    const row=e.target.closest('.item-row'),delChk=row.querySelector('input[name$="-DELETE"]');
+    if(delChk){delChk.checked=true;row.classList.add('d-none');}else if(document.querySelectorAll('.item-row:not(.d-none)').length>1)row.remove();
+    recalc();
+  }
+});
+recalc();
+</script>

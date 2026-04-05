@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Customers{% endblock %}
+{% block topbar_title %}Customers{% endblock %}
+{% block content %}
+<div class="page-header d-flex align-items-center justify-content-between">
+  <h1>Customers</h1>
+  <a href="{% url 'customer_create' %}" class="btn btn-primary"><i class="bi bi-person-plus me-1"></i>New Customer</a>
+</div>
+<div class="card">
+  <div class="card-header">
+    <form method="get" class="d-flex gap-2 flex-wrap">
+      <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Search by name, company, email…" style="max-width:300px">
+      <select name="status" class="form-select" style="max-width:160px">
+        <option value="">All statuses</option>
+        {% for val,lbl in status_choices %}<option value="{{ val }}" {% if status == val %}selected{% endif %}>{{ lbl }}</option>{% endfor %}
+      </select>
+      <button class="btn btn-outline-secondary">Search</button>
+      {% if q or status %}<a href="{% url 'customer_list' %}" class="btn btn-outline-danger">Clear</a>{% endif %}
+    </form>
+  </div>
+  <div class="card-body p-0">
+    <table class="table table-hover mb-0">
+      <thead><tr><th>Customer</th><th>Email</th><th>Phone</th><th>Status</th><th>Assigned</th><th>Created</th><th></th></tr></thead>
+      <tbody>
+        {% for c in customers %}
+        <tr>
+          <td>
+            <a href="{% url 'customer_detail' c.pk %}" class="text-decoration-none">
+              <div style="font-weight:600;color:#0f172a">{{ c.company_name|default:c.get_full_name }}</div>
+              {% if c.company_name %}<div style="font-size:.75rem;color:#94a3b8">{{ c.get_full_name }}</div>{% endif %}
+            </a>
+          </td>
+          <td style="font-size:.82rem">{{ c.email }}</td>
+          <td style="font-size:.82rem">{{ c.phone|default:"—" }}</td>
+          <td><span class="pill pill-{{ c.status }}">{{ c.get_status_display }}</span></td>
+          <td style="font-size:.82rem">{{ c.assigned_to.get_full_name|default:"Unassigned" }}</td>
+          <td style="font-size:.78rem;color:#94a3b8">{{ c.created_at|date:"M d, Y" }}</td>
+          <td class="text-end">
+            <a href="{% url 'customer_edit' c.pk %}" class="btn btn-sm btn-outline-secondary me-1"><i class="bi bi-pencil"></i></a>
+            {% if user.is_manager %}
+            <a href="{% url 'customer_delete' c.pk %}" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></a>
+            {% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7"><div class="empty-state"><i class="bi bi-people"></i>No customers found</div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

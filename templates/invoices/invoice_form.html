@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block breadcrumb %}Sales / <a href="{% url 'invoice_list' %}">Invoices</a> / {{ title }}{% endblock %}
+{% block content %}
+<div class="page-header"><h1 class="page-title">{{ title }}</h1></div>
+<form method="post" id="invoice-form">
+  {% csrf_token %}
+  {{ formset.management_form }}
+  <div class="row g-3">
+    <div class="col-lg-8">
+      <div class="card mb-3">
+        <div class="card-header">Invoice Details</div>
+        <div class="card-body">
+          <div class="row g-3">
+            <div class="col-12"><label class="form-label">Customer *</label>{{ form.customer }}</div>
+            <div class="col-12"><label class="form-label">Title *</label>{{ form.title }}</div>
+            <div class="col-md-4"><label class="form-label">Issue Date</label>{{ form.issue_date }}</div>
+            <div class="col-md-4"><label class="form-label">Due Date</label>{{ form.due_date }}</div>
+            <div class="col-md-4"><label class="form-label">Currency</label>{{ form.currency }}</div>
+            <div class="col-12"><label class="form-label">Description</label>{{ form.description }}</div>
+          </div>
+        </div>
+      </div>
+      <div class="card mb-3">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <span>Line Items</span>
+          <button type="button" class="btn btn-sm btn-outline-primary" id="add-item"><i class="bi bi-plus me-1"></i>Add Item</button>
+        </div>
+        <div class="card-body p-0">
+          <div class="table-responsive">
+            <table class="table mb-0">
+              <thead><tr><th style="width:28%">Product</th><th style="width:25%">Description</th><th style="width:10%">Qty</th><th style="width:12%">Unit Price</th><th style="width:8%">Tax%</th><th style="width:12%">Total</th><th></th></tr></thead>
+              <tbody id="formset-body">
+                {% for item_form in formset %}
+                <tr class="item-row">
+                  <td>{{ item_form.id }}{{ item_form.sort_order }}{{ item_form.DELETE }}{{ item_form.product }}</td>
+                  <td>{{ item_form.description }}</td>
+                  <td>{{ item_form.quantity }}</td>
+                  <td>{{ item_form.unit_price }}</td>
+                  <td>{{ item_form.tax_rate }}</td>
+                  <td class="line-total fw-600 text-end align-middle">0.00</td>
+                  <td class="align-middle"><button type="button" class="btn btn-sm btn-outline-danger remove-item"><i class="bi bi-trash"></i></button></td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <div class="card mb-3">
+        <div class="card-header">Terms & Notes</div>
+        <div class="card-body">
+          <div class="mb-3"><label class="form-label">Payment Terms</label>{{ form.terms }}</div>
+          <div><label class="form-label">Internal Notes</label>{{ form.notes }}</div>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-4">
+      <div class="card mb-3">
+        <div class="card-header">Settings</div>
+        <div class="card-body">
+          <div class="mb-3"><label class="form-label">Status</label>{{ form.status }}</div>
+          <div class="mb-3"><label class="form-label">Assigned To</label>{{ form.assigned_to }}</div>
+          <div><label class="form-label">Discount %</label>{{ form.discount_percent }}</div>
+        </div>
+      </div>
+      <div class="card mb-3">
+        <div class="card-header">Summary</div>
+        <div class="card-body">
+          <div class="d-flex justify-content-between mb-2"><span class="text-muted">Subtotal</span><span id="summary-subtotal" class="fw-600">0.00</span></div>
+          <div class="d-flex justify-content-between mb-2"><span class="text-muted">Discount</span><span id="summary-discount" class="text-danger">0.00</span></div>
+          <div class="d-flex justify-content-between mb-2"><span class="text-muted">Tax</span><span id="summary-tax">0.00</span></div>
+          <hr>
+          <div class="d-flex justify-content-between"><span class="fw-700">Total</span><span id="summary-total" class="fw-700 fs-5">0.00</span></div>
+        </div>
+      </div>
+      <div class="d-grid gap-2">
+        <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1"></i>Save Invoice</button>
+        <a href="{% url 'invoice_list' %}" class="btn btn-outline-secondary">Cancel</a>
+      </div>
+    </div>
+  </div>
+</form>
+{% endblock %}
+{% block extra_js %}
+<script>
+const PRODUCT_DATA={{% for p in products %}"{{ p.pk }}":{price:{{ p.unit_price }},tax:{{ p.tax_rate }},desc:"{{ p.name|escapejs }}"},{% endfor %}};
+let formCount={{ formset.total_form_count }};
+const totalForms=document.getElementById('id_items-TOTAL_FORMS');
+function recalcAll(){let s=0,t=0;document.querySelectorAll('.item-row').forEach(r=>{if(r.querySelector('[name$="-DELETE"]')?.checked)return;const q=parseFloat(r.querySelector('.qty-input')?.value)||0,p=parseFloat(r.querySelector('.price-input')?.value)||0,tx=parseFloat(r.querySelector('.tax-input')?.value)||0,lt=q*p;s+=lt;t+=lt*(tx/100);r.querySelector('.line-total').textContent=lt.toFixed(2);});const d=parseFloat(document.querySelector('[name="discount_percent"]')?.value)||0,disc=s*(d/100);document.getElementById('summary-subtotal').textContent=s.toFixed(2);document.getElementById('summary-discount').textContent=disc.toFixed(2);document.getElementById('summary-tax').textContent=t.toFixed(2);document.getElementById('summary-total').textContent=(s-disc+t).toFixed(2);}
+function bindRow(row){row.querySelectorAll('input,select').forEach(el=>el.addEventListener('input',recalcAll));row.querySelector('.product-select')?.addEventListener('change',function(){const data=PRODUCT_DATA[this.value];if(data){row.querySelector('.price-input').value=data.price;row.querySelector('.tax-input').value=data.tax;const d=row.querySelector('[name$="-description"]');if(!d.value)d.value=data.desc;}recalcAll();});row.querySelector('.remove-item')?.addEventListener('click',function(){const del=row.querySelector('[name$="-DELETE"]');if(del){del.checked=true;row.style.display='none';}else row.remove();recalcAll();});}
+document.querySelectorAll('.item-row').forEach(bindRow);
+document.getElementById('add-item').addEventListener('click',()=>{const tbody=document.getElementById('formset-body');const first=tbody.querySelector('.item-row');const newRow=first.cloneNode(true);newRow.style.display='';newRow.querySelectorAll('input,select').forEach(el=>{el.name=el.name.replace(/-\d+-/,`-${formCount}-`);el.id=el.id.replace(/-\d+-/,`-${formCount}-`);el.value=el.type==='checkbox'?false:'';});newRow.querySelector('.line-total').textContent='0.00';tbody.appendChild(newRow);formCount++;totalForms.value=formCount;bindRow(newRow);});
+document.querySelector('[name="discount_percent"]')?.addEventListener('input',recalcAll);
+recalcAll();
+</script>
+{% endblock %}

@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Invoices{% endblock %}
+{% block topbar_title %}Invoices{% endblock %}
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-center">
+  <h1>Invoices</h1>
+  {% if user.is_sales %}<a href="{% url 'invoice_create' %}" class="btn btn-primary"><i class="bi bi-plus-circle me-1"></i>New Invoice</a>{% endif %}
+</div>
+{% if totals and user.is_manager %}
+<div class="row g-3 mb-4">
+  <div class="col-md-4"><div class="stat-card"><div class="stat-val">{{ totals.total_amount|floatformat:0|default:"0" }}</div><div class="stat-lbl">Total Invoiced</div></div></div>
+  <div class="col-md-4"><div class="stat-card"><div class="stat-val" style="color:#16a34a">{{ totals.total_paid|floatformat:0|default:"0" }}</div><div class="stat-lbl">Total Collected</div></div></div>
+  <div class="col-md-4"><div class="stat-card"><div class="stat-val" style="color:#dc2626">{{ totals.total_balance|floatformat:0|default:"0" }}</div><div class="stat-lbl">Outstanding</div></div></div>
+</div>
+{% endif %}
+<div class="card">
+  <div class="card-header">
+    <form method="get" class="d-flex gap-2 flex-wrap">
+      <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Search…" style="max-width:260px">
+      <select name="status" class="form-select" style="max-width:160px">
+        <option value="">All statuses</option>
+        {% for val,lbl in status_choices %}<option value="{{ val }}" {% if status == val %}selected{% endif %}>{{ lbl }}</option>{% endfor %}
+      </select>
+      <button class="btn btn-outline-secondary">Search</button>
+      {% if q or status %}<a href="{% url 'invoice_list' %}" class="btn btn-outline-danger">Clear</a>{% endif %}
+    </form>
+  </div>
+  <div class="card-body p-0">
+    <table class="table table-hover mb-0">
+      <thead><tr><th>Reference</th><th>Customer</th><th>Total</th><th>Paid</th><th>Balance</th><th>Due</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+        {% for inv in invoices %}
+        <tr>
+          <td><span class="ref-badge">{{ inv.reference }}</span></td>
+          <td style="font-size:.82rem">{{ inv.customer.company_name|default:inv.customer.get_full_name }}</td>
+          <td style="font-weight:600">{{ inv.currency }} {{ inv.total|floatformat:2 }}</td>
+          <td style="color:#16a34a">{{ inv.currency }} {{ inv.amount_paid|floatformat:2 }}</td>
+          <td style="{% if inv.balance_due > 0 %}color:#dc2626;font-weight:600{% endif %}">{{ inv.currency }} {{ inv.balance_due|floatformat:2 }}</td>
+          <td style="font-size:.82rem;{% if inv.is_overdue %}color:#dc2626{% endif %}">{{ inv.due_date|date:"M d, Y" }}</td>
+          <td><span class="pill pill-{{ inv.status }}">{{ inv.get_status_display }}</span></td>
+          <td><a href="{% url 'invoice_detail' inv.pk %}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-eye"></i></a></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="8"><div class="empty-state"><i class="bi bi-receipt"></i>No invoices found</div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
